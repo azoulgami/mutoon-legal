@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mutoon</title>
+<style>body { margin: 0; background: transparent; }</style>
+<!-- Cloudflare Turnstile, loaded straight from Cloudflare (never proxied or cached). -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<!--
+  Used only by the Mutoon app: it opens this page in a hidden web view when it creates a guest
+  account, and gets back a one-time Turnstile token to pass to Supabase. The site key is public;
+  the app passes it as ?k=. Nothing is stored; the token is posted to the app and nowhere else.
+-->
+<div id="box"></div>
+<script>
+  function send(msg) {
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+  }
+  var key = new URLSearchParams(location.search).get('k') || '';
+  function start() {
+    if (!/^[0-9A-Za-z_-]{10,64}$/.test(key)) return send({ error: 'bad key' });
+    turnstile.render('#box', {
+      sitekey: key,
+      callback: function (token) { send({ token: token }); },
+      'error-callback': function (code) { send({ error: 'turnstile ' + code }); return true; },
+      'expired-callback': function () { send({ error: 'expired' }); },
+    });
+  }
+  (function wait(tries) {
+    if (window.turnstile && window.turnstile.render) return start();
+    if (tries > 100) return send({ error: 'script did not load' });
+    setTimeout(function () { wait(tries + 1); }, 100);
+  })(0);
+</script>
+</body>
+</html>
